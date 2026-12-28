@@ -51,6 +51,8 @@ class EtlEjecucion(Base):
     filas_leidas: Mapped[int] = mapped_column(default=0)
     filas_validas: Mapped[int] = mapped_column(default=0)
     filas_rechazadas: Mapped[int] = mapped_column(default=0)
+    filas_insertadas: Mapped[int] = mapped_column(default=0)
+    filas_actualizadas: Mapped[int] = mapped_column(default=0)
     estado: Mapped[str] = mapped_column(String(10), default="EN_CURSO")
     mensaje_error: Mapped[Optional[str]] = mapped_column(Text)
 

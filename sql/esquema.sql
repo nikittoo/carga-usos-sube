@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS etl_ejecuciones (
 	filas_leidas INTEGER NOT NULL, 
 	filas_validas INTEGER NOT NULL, 
 	filas_rechazadas INTEGER NOT NULL, 
+	filas_insertadas INTEGER NOT NULL, 
+	filas_actualizadas INTEGER NOT NULL, 
 	estado VARCHAR(10) NOT NULL, 
 	mensaje_error TEXT, 
 	PRIMARY KEY (ejecucion_id), 
