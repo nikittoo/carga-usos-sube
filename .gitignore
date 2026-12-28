@@ -1,0 +1,25 @@
+# Entorno virtual y cache de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Bases de datos locales generadas por el ETL
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs de ejecucion
+logs/
+
+# Datos completos (pesan mucho; se descargan aparte)
+data/raw/*
+!data/raw/.gitkeep
+
+# Secretos y configuracion local
+.env
+
+# Editores
+.idea/
+.vscode/
