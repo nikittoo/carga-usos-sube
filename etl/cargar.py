@@ -17,6 +17,9 @@ ATRIBUTOS = ["empresa", "linea", "amba", "tipo_transporte",
 NULABLES = ("jurisdiccion", "provincia", "municipio")
 LOTE = 50_000  # filas por INSERT
 
+def detalle_error(e: Exception) -> str:
+    """Motivo corto de un error de SQLAlchemy (sin el SQL ni los parametros)."""
+    return str(getattr(e, "orig", None) or e)
 
 class ErrorCarga(Exception):
     """Fallo al escribir en la base. La carga se revirtio completa."""
@@ -60,14 +63,20 @@ def cargar(motor, resultado: Resultado, archivo, filas_leidas: int) -> dict:
 
     # Transaccion 1: abrir la ejecucion. Se confirma aparte para que, si la carga
     # falla y se revierte, igual quede registrado que hubo un intento y por que.
-    with Session(motor) as s, s.begin():
-        ejec = EtlEjecucion(
-            inicio=datetime.now(), archivo=str(archivo), filas_leidas=filas_leidas,
-            filas_validas=len(validas), filas_rechazadas=len(rechazos),
-        )
-        s.add(ejec)
-        s.flush()
-        ejec_id = ejec.ejecucion_id
+    try:
+        with Session(motor) as s, s.begin():
+            ejec = EtlEjecucion(
+                inicio=datetime.now(), archivo=str(archivo), filas_leidas=filas_leidas,
+                filas_validas=len(validas), filas_rechazadas=len(rechazos),
+            )
+            s.add(ejec)
+            s.flush()
+            ejec_id = ejec.ejecucion_id
+    except SQLAlchemyError as e:
+        raise ErrorCarga(
+            "No se pudo registrar la ejecucion en la base (si cambiaste el esquema, "
+            f"borra el archivo .db y volve a correr): {detalle_error(e)}"
+        ) from e
 
     try:
         # Transaccion 2: toda la carga. Si algo falla, rollback de todo.
@@ -130,7 +139,7 @@ def cargar(motor, resultado: Resultado, archivo, filas_leidas: int) -> dict:
         with Session(motor) as s, s.begin():
             s.execute(update(EtlEjecucion).where(EtlEjecucion.ejecucion_id == ejec_id).values(
                 fin=datetime.now(), estado="ERROR", mensaje_error=str(e)[:2000]))
-        raise ErrorCarga(f"Fallo la carga (se revirtio todo): {e.__class__.__name__}: {e}") from e
+        raise ErrorCarga(f"Fallo la carga (se revirtio todo): {detalle_error(e)}") from e
 
     return {"ejecucion_id": ejec_id, "lineas_nuevas": len(nuevas), "insertadas": insertadas,
             "actualizadas": actualizadas, "sin_cambios": len(hechos) - modificadas,
